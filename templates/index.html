@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% block title %}Dashboard{% endblock %}
+{% block content %}
+  <h1>Election Dashboard</h1>
+  <p class="subtitle">
+    Status:
+    {% if is_open %}
+      <span class="badge in">OPEN FOR VOTING</span>
+    {% else %}
+      <span class="badge out">CLOSED</span>
+    {% endif %}
+  </p>
+
+  <div class="stat-grid">
+    <div class="stat-card">
+      <div class="value">{{ total_candidates }}</div>
+      <div class="label">Candidates</div>
+    </div>
+    <div class="stat-card">
+      <div class="value">{{ total_voters }}</div>
+      <div class="label">Registered Voters</div>
+    </div>
+    <div class="stat-card">
+      <div class="value">{{ votes_cast }}</div>
+      <div class="label">Votes Cast</div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>What to do</h2>
+    {% if is_open %}
+    <p>Voting is live. Registered voters can go to <a href="{{ url_for('vote_page') }}">Vote</a> to cast their ballot. Results stay sealed until an admin closes the election.</p>
+    {% else %}
+    <p>Voting is currently closed. An admin can add candidates and voters, then open the election from the <a href="{{ url_for('admin') }}">Admin</a> panel. Once closed again, final tallies appear on <a href="{{ url_for('results') }}">Results</a>.</p>
+    {% endif %}
+  </div>
+{% endblock %}

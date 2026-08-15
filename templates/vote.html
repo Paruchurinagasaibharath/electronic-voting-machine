@@ -1,0 +1,90 @@
+{% extends "base.html" %}
+{% block title %}Vote{% endblock %}
+{% block content %}
+  <h1>Cast Your Vote</h1>
+  <p class="subtitle">Enter your registered Voter ID to verify eligibility, then choose a candidate.</p>
+
+  {% if not is_open %}
+  <div class="card empty">Voting is not currently open. Please check back once the election is live.</div>
+  {% else %}
+  <div class="card scan-zone">
+    <div class="icon">🪪</div>
+    <form class="inline" id="verify-form" style="justify-content:center;">
+      <div class="field">
+        <label for="voter_id">Voter ID</label>
+        <input type="text" id="voter_id" name="voter_id" placeholder="e.g. V-1001" autocomplete="off" autofocus>
+      </div>
+      <button type="submit">Verify</button>
+    </form>
+    <div id="verify-result" class="scan-result"></div>
+  </div>
+
+  <div class="card" id="ballot-card" style="display:none;">
+    <h2>Select a Candidate</h2>
+    <div id="candidate-list" style="display:flex; flex-direction:column; gap:10px;">
+      {% for c in candidates %}
+      <button type="button" class="secondary candidate-btn" data-id="{{ c.id }}" style="text-align:left; padding:14px 18px;">
+        <strong>{{ c.name }}</strong> &nbsp;·&nbsp; {{ c.party }}
+      </button>
+      {% endfor %}
+    </div>
+    <div id="cast-result" style="margin-top:16px;"></div>
+  </div>
+
+  <script>
+    let verifiedVoterId = null;
+    const verifyForm = document.getElementById('verify-form');
+    const verifyResult = document.getElementById('verify-result');
+    const ballotCard = document.getElementById('ballot-card');
+    const castResult = document.getElementById('cast-result');
+
+    verifyForm.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const voterId = document.getElementById('voter_id').value.trim();
+      verifyResult.innerHTML = '<span style="color:var(--text-dim)">Verifying…</span>';
+      try {
+        const res = await fetch("{{ url_for('verify_voter') }}", {
+          method: "POST",
+          headers: { "Content-Type": "application/x-www-form-urlencoded" },
+          body: "voter_id=" + encodeURIComponent(voterId)
+        });
+        const data = await res.json();
+        if (data.ok) {
+          verifiedVoterId = data.voter_id;
+          verifyResult.innerHTML = `<div class="name">Welcome, ${data.name} <span class="badge in">VERIFIED</span></div>`;
+          ballotCard.style.display = 'block';
+        } else {
+          verifyResult.innerHTML = `<div style="color:var(--bad)">${data.message}</div>`;
+          ballotCard.style.display = 'none';
+        }
+      } catch (err) {
+        verifyResult.innerHTML = '<div style="color:var(--bad)">Network error.</div>';
+      }
+    });
+
+    document.querySelectorAll('.candidate-btn').forEach(btn => {
+      btn.addEventListener('click', async () => {
+        if (!verifiedVoterId) return;
+        const candidateId = btn.dataset.id;
+        castResult.innerHTML = '<span style="color:var(--text-dim)">Casting vote…</span>';
+        try {
+          const res = await fetch("{{ url_for('cast_vote') }}", {
+            method: "POST",
+            headers: { "Content-Type": "application/x-www-form-urlencoded" },
+            body: `voter_id=${encodeURIComponent(verifiedVoterId)}&candidate_id=${encodeURIComponent(candidateId)}`
+          });
+          const data = await res.json();
+          if (data.ok) {
+            castResult.innerHTML = `<div class="name" style="color:var(--good)">${data.message}</div>`;
+            document.querySelectorAll('.candidate-btn').forEach(b => b.disabled = true);
+          } else {
+            castResult.innerHTML = `<div style="color:var(--bad)">${data.message}</div>`;
+          }
+        } catch (err) {
+          castResult.innerHTML = '<div style="color:var(--bad)">Network error.</div>';
+        }
+      });
+    });
+  </script>
+  {% endif %}
+{% endblock %}

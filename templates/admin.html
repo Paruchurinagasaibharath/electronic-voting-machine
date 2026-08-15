@@ -1,0 +1,85 @@
+{% extends "base.html" %}
+{% block title %}Admin{% endblock %}
+{% block content %}
+  <h1>Admin Panel</h1>
+  <p class="subtitle">Manage candidates, register voters, and control the election state.</p>
+
+  <div class="card">
+    <h2>Election Control</h2>
+    <p>Current status:
+      {% if is_open %}<span class="badge in">OPEN</span>{% else %}<span class="badge out">CLOSED</span>{% endif %}
+    </p>
+    <form class="inline" method="POST" action="{{ url_for('open_election') if not is_open else url_for('close_election') }}">
+      {% if is_open %}
+        <button type="submit" class="danger" style="padding:11px 18px; font-size:0.92rem;">Close Election</button>
+      {% else %}
+        <button type="submit">Open Election</button>
+      {% endif %}
+    </form>
+  </div>
+
+  <div class="card">
+    <h2>Add Candidate</h2>
+    <form class="inline" method="POST" action="{{ url_for('add_candidate') }}">
+      <div class="field">
+        <label for="name">Name</label>
+        <input type="text" id="name" name="name" placeholder="e.g. Priya Sharma" required>
+      </div>
+      <div class="field">
+        <label for="party">Party</label>
+        <input type="text" id="party" name="party" placeholder="e.g. Independent" required>
+      </div>
+      <button type="submit">Add Candidate</button>
+    </form>
+
+    <table style="margin-top:20px;">
+      <thead><tr><th>Name</th><th>Party</th><th>Votes (live)</th><th></th></tr></thead>
+      <tbody>
+        {% for c in candidates %}
+        <tr>
+          <td>{{ c.name }}</td>
+          <td>{{ c.party }}</td>
+          <td>{{ c.votes }}</td>
+          <td>
+            <form method="POST" action="{{ url_for('delete_candidate', candidate_id=c.id) }}" onsubmit="return confirm('Remove {{ c.name }}?');">
+              <button type="submit" class="danger">Remove</button>
+            </form>
+          </td>
+        </tr>
+        {% else %}
+        <tr><td colspan="4" class="empty">No candidates yet.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  <div class="card">
+    <h2>Register Voter</h2>
+    <form class="inline" method="POST" action="{{ url_for('add_voter') }}">
+      <div class="field">
+        <label for="voter_id">Voter ID</label>
+        <input type="text" id="voter_id" name="voter_id" placeholder="e.g. V-1001" required>
+      </div>
+      <div class="field">
+        <label for="voter_name">Name</label>
+        <input type="text" id="voter_name" name="voter_name" placeholder="e.g. Rahul Verma" required>
+      </div>
+      <button type="submit">Register Voter</button>
+    </form>
+
+    <table style="margin-top:20px;">
+      <thead><tr><th>Voter ID</th><th>Name</th><th>Has Voted</th></tr></thead>
+      <tbody>
+        {% for v in voters %}
+        <tr>
+          <td class="mono">{{ v.voter_id }}</td>
+          <td>{{ v.name }}</td>
+          <td><span class="badge {{ 'in' if v.has_voted else 'out' }}">{{ 'YES' if v.has_voted else 'NO' }}</span></td>
+        </tr>
+        {% else %}
+        <tr><td colspan="3" class="empty">No voters registered yet.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+{% endblock %}

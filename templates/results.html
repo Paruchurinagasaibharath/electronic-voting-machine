@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% block title %}Results{% endblock %}
+{% block content %}
+  <h1>Results</h1>
+  {% if is_open %}
+    <div class="card empty">Results are sealed while voting is open. Check back once the election has been closed.</div>
+  {% else %}
+    <p class="subtitle">Final tally · {{ total_votes }} total votes cast.</p>
+    {% if winner %}
+    <div class="card">
+      <h2>Winner</h2>
+      <div class="name" style="font-size:1.4rem;">{{ winner.name }} <span class="badge in">{{ winner.votes }} votes</span></div>
+      <div style="color:var(--text-dim); margin-top:4px;">{{ winner.party }}</div>
+    </div>
+    {% endif %}
+    <div class="card">
+      <h2>Full Tally</h2>
+      <table>
+        <thead><tr><th>Candidate</th><th>Party</th><th>Votes</th><th>Share</th></tr></thead>
+        <tbody>
+          {% for c in candidates %}
+          <tr>
+            <td>{{ c.name }}</td>
+            <td>{{ c.party }}</td>
+            <td>{{ c.votes }}</td>
+            <td>{{ ((c.votes / total_votes * 100) if total_votes else 0) | round(1) }}%</td>
+          </tr>
+          {% else %}
+          <tr><td colspan="4" class="empty">No candidates.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% endif %}
+{% endblock %}
